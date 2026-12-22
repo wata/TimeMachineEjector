@@ -264,18 +264,21 @@ if [[ "$PUBLISH" == false ]]; then
 fi
 
 step "コミットしてタグを push"
-git add "$PBXPROJ"
-git add "$APPCAST"
+git add "$PBXPROJ" "$APPCAST"
 git commit -m "Release $TITLE"
 git tag "$TAG"
-git push origin main "$TAG"
+# アプリは main の appcast を見るので、zip を Release に載せるまで main は push しない（先に push すると、ダウンロードできない更新が配られる）
+git push origin "$TAG"
 
 step "GitHub Release を作成"
 if [[ -n "$NOTES" ]]; then
-    gh release create "$TAG" "$ZIP" --repo "$REPO" --title "$TITLE" --notes-file "$NOTES"
+    gh release create "$TAG" "$ZIP" --repo "$REPO" --title "$TITLE" --notes-file "$NOTES" --verify-tag
 else
-    gh release create "$TAG" "$ZIP" --repo "$REPO" --title "$TITLE" --generate-notes
+    gh release create "$TAG" "$ZIP" --repo "$REPO" --title "$TITLE" --generate-notes --verify-tag
 fi
+
+step "main を push"
+git push origin main
 
 if [[ "$UPDATE_CASK" == true ]]; then
     step "Homebrew cask を $VERSION に更新"
