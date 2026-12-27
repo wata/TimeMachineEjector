@@ -21,6 +21,7 @@
 		5AA1C0DE0000000000000008 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 5AA1C0DE0000000000000007 /* Sparkle */; };
 		5AC4DA7427149B2200B9F3B2 /* TimeMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC4DA7327149B2200B9F3B2 /* TimeMachine.swift */; };
 		5AC4DA7627149E1200B9F3B2 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC4DA7527149E1200B9F3B2 /* Settings.swift */; };
+		5AA1C0DE0000000000000012 /* EncryptedVolumeMountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AA1C0DE0000000000000011 /* EncryptedVolumeMountTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +60,7 @@
 		5AA1C0DE000000000000000B /* Disk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Disk.swift; sourceTree = "<group>"; };
 		5AA1C0DE000000000000000D /* BackupDiskStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupDiskStatus.swift; sourceTree = "<group>"; };
 		5AA1C0DE0000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		5AA1C0DE0000000000000011 /* EncryptedVolumeMountTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedVolumeMountTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -130,6 +132,7 @@
 			isa = PBXGroup;
 			children = (
 				5A30BF75270A08CC000A97E2 /* TimeMachineEjectorTests.swift */,
+				5AA1C0DE0000000000000011 /* EncryptedVolumeMountTests.swift */,
 			);
 			path = TimeMachineEjectorTests;
 			sourceTree = "<group>";
@@ -295,6 +298,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5A30BF76270A08CC000A97E2 /* TimeMachineEjectorTests.swift in Sources */,
+				5AA1C0DE0000000000000012 /* EncryptedVolumeMountTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
