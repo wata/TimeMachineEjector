@@ -78,7 +78,6 @@ final class TimeMachineEjectorTests: XCTestCase {
 
     func testParseDiskInfo() throws {
         let info = try XCTUnwrap(Disk.parseInfo(plist("""
-            <key>DeviceIdentifier</key><string>disk7s2</string>
             <key>ParentWholeDisk</key><string>disk7</string>
             <key>VolumeUUID</key><string>AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE</string>
             <key>MountPoint</key><string>/Volumes/Backup</string>

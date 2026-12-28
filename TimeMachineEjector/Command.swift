@@ -3,6 +3,7 @@
 //  TimeMachineEjector
 //
 
+import Darwin
 import Foundation
 import os
 
@@ -15,56 +16,53 @@ struct CommandResult: Sendable {
 }
 
 /// Abstraction over external command execution. The default `ProcessCommandExecutor` runs real commands;
-/// unit tests can inject mocked output.
+/// unit tests can inject a mock explicitly via `CommandRunner`.
 protocol CommandExecuting: Sendable {
     func run(executable: String, arguments: [String], stdin: Data?) async -> CommandResult?
 }
 
-enum Command {
-    private static let executorLock = OSAllocatedUnfairLock<(any CommandExecuting)?>(initialState: nil)
-    private static let defaultExecutor: any CommandExecuting = ProcessCommandExecutor()
+/// A command runner bound to an explicit executor. Tests construct their own runner instead of
+/// replacing a global executor, so the host app's own `tmutil`/`diskutil` calls are never affected.
+struct CommandRunner: Sendable {
+    let executor: any CommandExecuting
 
-    static var executor: any CommandExecuting {
-        executorLock.withLock { $0 ?? defaultExecutor }
-    }
+    static let `default` = CommandRunner(executor: ProcessCommandExecutor())
 
-    /// Scoped executor injection for unit tests; restores the previous executor when the scope exits.
-    static func withExecutor<T>(_ executor: any CommandExecuting, operation: () async throws -> T) async rethrows -> T {
-        let previous = executorLock.withLock { current -> (any CommandExecuting)? in
-            let old = current
-            current = executor
-            return old
-        }
-        defer {
-            executorLock.withLock { $0 = previous }
-        }
-        return try await operation()
-    }
-
-    static func tmutil(_ arguments: String...) async -> CommandResult? {
+    func tmutil(_ arguments: String...) async -> CommandResult? {
         await run("/usr/bin/tmutil", arguments)
     }
 
-    static func diskutil(_ arguments: String...) async -> CommandResult? {
+    func diskutil(_ arguments: String...) async -> CommandResult? {
         await run("/usr/sbin/diskutil", arguments)
     }
 
-    static func diskutil(_ arguments: [String], stdin: Data? = nil) async -> CommandResult? {
+    func diskutil(_ arguments: [String], stdin: Data? = nil) async -> CommandResult? {
         await run("/usr/sbin/diskutil", arguments, stdin: stdin)
-    }
-
-    static func security(_ arguments: String...) async -> CommandResult? {
-        await run("/usr/bin/security", arguments)
-    }
-
-    static func security(_ arguments: [String]) async -> CommandResult? {
-        await run("/usr/bin/security", arguments)
     }
 
     /// Runs on a background queue so waiting for the process never blocks the main thread.
     /// When `stdin` is provided, raw bytes are written through a Pipe (NUL bytes in a passphrase are preserved).
-    static func run(_ path: String, _ arguments: [String], stdin: Data? = nil) async -> CommandResult? {
+    func run(_ path: String, _ arguments: [String], stdin: Data? = nil) async -> CommandResult? {
         await executor.run(executable: path, arguments: arguments, stdin: stdin)
+    }
+}
+
+/// Convenience entry point for production callers using the real process executor.
+enum Command {
+    static func tmutil(_ arguments: String...) async -> CommandResult? {
+        await CommandRunner.default.run("/usr/bin/tmutil", arguments)
+    }
+
+    static func diskutil(_ arguments: String...) async -> CommandResult? {
+        await CommandRunner.default.run("/usr/sbin/diskutil", arguments)
+    }
+
+    static func diskutil(_ arguments: [String], stdin: Data? = nil) async -> CommandResult? {
+        await CommandRunner.default.diskutil(arguments, stdin: stdin)
+    }
+
+    static func run(_ path: String, _ arguments: [String], stdin: Data? = nil) async -> CommandResult? {
+        await CommandRunner.default.run(path, arguments, stdin: stdin)
     }
 }
 
@@ -94,6 +92,12 @@ struct ProcessCommandExecutor: CommandExecuting {
                 process.standardError = errorPipe
                 let inputPipe = stdin == nil ? nil : Pipe()
                 if let inputPipe {
+                    // Prevent SIGPIPE (exit 141) when the child exits before consuming all of stdin.
+                    // The flag belongs to the open file description, so the parent's write handle inherits it.
+                    let writeFD = inputPipe.fileHandleForWriting.fileDescriptor
+                    if fcntl(writeFD, F_SETNOSIGPIPE, 1) == -1 {
+                        AppLogger.error("Failed to disable SIGPIPE on stdin pipe: \(String(cString: strerror(errno)))")
+                    }
                     process.standardInput = inputPipe
                 }
                 do {
@@ -182,5 +186,5 @@ enum AppLogger {
 }
 
 extension Logger {
-    static let app = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.blueanima.TimeMachineEjectorEncrypted", category: "app")
+    static let app = Logger(subsystem: Bundle.main.bundleIdentifier ?? "dev.wata.TimeMachineEjector", category: "app")
 }

@@ -23,7 +23,7 @@ The disk stays connected while ejected. Scheduled backups keep running on Time M
 - **Back Up Now from the menu bar**: mounts the ejected disk and starts a backup.
 - **Status at a glance**: the menu shows whether the disk is connected, ejected, or backing up, with progress, and when the latest backup was. The menu bar icon (a disk) gets a Time Machine badge while a backup is running, so you can tell when not to unplug the disk.
 - **Disable** it from the menu when you want to keep the disk mounted.
-- **Encrypted backup volumes**: if the Time Machine volume is an encrypted APFS volume that is locked, it is unlocked with the passphrase saved in your login keychain (for example with “Remember this password in my keychain” when mounting it in Disk Utility), then mounted for the backup.
+- **Encrypted backup volumes**: if the Time Machine volume is an encrypted APFS volume that is locked, it is unlocked with the passphrase saved in your login keychain (for example with “Remember this password in my keychain” when mounting it in Disk Utility), then mounted for the backup. macOS may ask once to allow the app to access that keychain item; choose **Always Allow** so future backups can unlock it unattended.
 - Launch at Login, and automatic updates.
 
 ## Requirements
@@ -46,7 +46,9 @@ The disk is unmounted, not powered off, so it can be mounted again for the next 
 
 ### Encrypted backup volumes
 
-If your Time Machine volume is an encrypted APFS volume, you can let TimeMachineEjector unlock it automatically. Unlock it once in Disk Utility or Finder with **Remember this password in my keychain** checked, so the passphrase is stored as a generic password in your login keychain (`service` and `account` set to the volume UUID). When a backup is due or you choose **Back Up Now**, a plain `diskutil mount` fails for a locked volume and TimeMachineEjector then runs `diskutil apfs unlockVolume <volume UUID> -stdinpassphrase`, passing the passphrase bytes through stdin so binary passphrases (including NUL bytes) are not truncated. The keychain value is treated as hex when it is a valid even-length hex string, otherwise as raw UTF-8.
+If your Time Machine volume is an encrypted APFS volume, you can let TimeMachineEjector unlock it automatically. Unlock it once in Disk Utility or Finder with **Remember this password in my keychain** checked, so the passphrase is stored as a generic password in your login keychain (`service` and `account` set to the volume UUID). When a backup is due or you choose **Back Up Now**, a plain `diskutil mount` fails for a locked volume and TimeMachineEjector then runs `diskutil apfs unlockVolume <volume UUID> -stdinpassphrase`, passing the passphrase bytes through stdin so binary passphrases (including NUL bytes) are not truncated.
+
+The app reads the keychain item directly with `SecItemCopyMatching` (Security.framework) and uses the returned `Data` verbatim — no hex decoding, so printable passphrases such as `12345678` or `deadbeef` are sent exactly as typed. Because the app itself accesses the keychain, macOS may show a permission dialog on the first unlock; choose **Always Allow** to grant access to this app (granting access to `/usr/bin/security` instead would let other processes read the password). Volume names are not used to look up keychain items, since names are not unique across disks.
 
 The passphrase is never written to logs or passed on the command line.
 
